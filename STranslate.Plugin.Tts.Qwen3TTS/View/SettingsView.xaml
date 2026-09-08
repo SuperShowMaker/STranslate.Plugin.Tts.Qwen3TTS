@@ -1,0 +1,183 @@
+<UserControl
+    x:Class="STranslate.Plugin.Tts.Qwen3TTS.View.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:plugin="clr-namespace:STranslate.Plugin;assembly=STranslate.Plugin"
+    xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern"
+    xmlns:vm="clr-namespace:STranslate.Plugin.Tts.Qwen3TTS.ViewModel"
+    d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+    d:DesignHeight="800"
+    d:DesignWidth="600"
+    mc:Ignorable="d">
+
+    <ikw:SimpleStackPanel Spacing="12" Margin="16">
+
+            <!-- ════════ 首次配置引导 ════════ -->
+            <Border
+                Visibility="{Binding SetupVisibility}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16"
+                HorizontalAlignment="Stretch">
+                <StackPanel>
+                    <TextBlock Text="{Binding Label_SetupTitle}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                    <ui:HyperlinkButton
+                        Content="{Binding Label_OpenBailian}"
+                        NavigateUri="https://bailian.console.aliyun.com/cn-beijing?tab=api#/api"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,0,10">
+                        <ui:HyperlinkButton.Foreground>
+                            <SolidColorBrush Color="#0066CC"/>
+                        </ui:HyperlinkButton.Foreground>
+                    </ui:HyperlinkButton>
+
+                    <TextBlock Text="{Binding Label_SetupStep1}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                    <TextBlock Text="{Binding Label_SetupStep2}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                    <!-- 接口地址 -->
+                    <ui:SettingsCard Header="{Binding Label_BaseUrl}" Margin="0,0,0,12">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Globe_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <ui:SettingsCard.Description>
+                            <TextBlock Text="{Binding Label_BaseUrlHint}" TextWrapping="Wrap"/>
+                        </ui:SettingsCard.Description>
+                        <TextBox
+                            MaxWidth="420"
+                            TextWrapping="Wrap"
+                            AcceptsReturn="False"
+                            VerticalContentAlignment="Center"
+                            Text="{Binding BaseUrl}" />
+                    </ui:SettingsCard>
+
+                    <!-- API Key -->
+                    <ui:SettingsCard Header="{Binding Label_ApiKey}" Margin="0,0,0,12">
+                        <ui:SettingsCard.HeaderIcon>
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Key_24_Regular}" />
+                        </ui:SettingsCard.HeaderIcon>
+                        <PasswordBox
+                            MaxWidth="420"
+                            plugin:PasswordBoxAssistant.Attach="True"
+                            plugin:PasswordBoxAssistant.Password="{Binding ApiKey}"
+                            ui:ControlHelper.PlaceholderText="sk-xxx" />
+                    </ui:SettingsCard>
+
+                    <!-- 开始使用 -->
+                    <Button
+                        Content="{Binding Label_StartUse}"
+                        Command="{Binding StartUseCommand}"
+                        HorizontalAlignment="Left"
+                        Padding="18,8"/>
+                </StackPanel>
+            </Border>
+
+            <!-- ════════ 已配置：常规设置 ════════ -->
+            <StackPanel Visibility="{Binding SettingsVisibility}" HorizontalAlignment="Stretch">
+
+                <!-- 接口地址 -->
+                <ui:SettingsCard Header="{Binding Label_BaseUrl}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Globe_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding Label_BaseUrlHint}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <TextBox
+                        MaxWidth="420"
+                        TextWrapping="Wrap"
+                        AcceptsReturn="False"
+                        VerticalContentAlignment="Center"
+                        Text="{Binding BaseUrl}" />
+                </ui:SettingsCard>
+
+                <!-- API Key -->
+                <ui:SettingsCard Header="{Binding Label_ApiKey}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Key_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ui:SettingsCard.Description>
+                        <ui:HyperlinkButton
+                            Content="{Binding Label_ApiKeyHelp}"
+                            NavigateUri="https://bailian.console.aliyun.com/cn-beijing?tab=api#/api">
+                            <ui:HyperlinkButton.Foreground>
+                                <SolidColorBrush Color="#0066CC"/>
+                            </ui:HyperlinkButton.Foreground>
+                        </ui:HyperlinkButton>
+                    </ui:SettingsCard.Description>
+                    <PasswordBox
+                        MaxWidth="420"
+                        plugin:PasswordBoxAssistant.Attach="True"
+                        plugin:PasswordBoxAssistant.Password="{Binding ApiKey}"
+                        ui:ControlHelper.PlaceholderText="sk-xxx" />
+                </ui:SettingsCard>
+
+                <!-- 模型 -->
+                <ui:SettingsCard Header="{Binding Label_Model}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Bot_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding Label_ModelHint}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <ComboBox MinWidth="220" ItemsSource="{Binding Models}" SelectedItem="{Binding Model}"/>
+                </ui:SettingsCard>
+
+                <!-- 性别（音色上方） -->
+                <ui:SettingsCard Header="{Binding Label_Gender}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.PeopleTeam_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ComboBox MinWidth="120" ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding GenderFilter}"/>
+                </ui:SettingsCard>
+
+                <!-- 音色 -->
+                <ui:SettingsCard Header="{Binding Label_Voice}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.PersonVoice_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding SelectedVoiceDescription}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <ComboBox
+                        MinWidth="220"
+                        ItemsSource="{Binding Voices}"
+                        DisplayMemberPath="Display"
+                        SelectedValuePath="Id"
+                        SelectedValue="{Binding Voice}"/>
+                </ui:SettingsCard>
+
+                <!-- 语言 -->
+                <ui:SettingsCard Header="{Binding Label_LanguageType}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Translate_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ComboBox MinWidth="120" ItemsSource="{Binding LanguageTypes}" SelectedItem="{Binding LanguageType}"/>
+                </ui:SettingsCard>
+
+                <!-- 语气指令 -->
+                <ui:SettingsCard Header="{Binding Label_Instructions}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.StyleGuide_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding Label_InstructionsDescription}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <TextBox MinWidth="220" ui:ControlHelper.PlaceholderText="语速稍快，语气欢快" Text="{Binding Instructions}"/>
+                </ui:SettingsCard>
+
+                <!-- 状态消息 -->
+                <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Foreground="{Binding StatusColor}"/>
+
+                <!-- 保存 & 测试连接 -->
+                <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Content="{Binding Label_Save}" Command="{Binding SaveCommand}" Padding="16,6"/>
+                    <Button Content="{Binding Label_Test}" Command="{Binding TestCommand}" Padding="16,6"/>
+                </ikw:SimpleStackPanel>
+            </StackPanel>
+    </ikw:SimpleStackPanel>
+</UserControl>

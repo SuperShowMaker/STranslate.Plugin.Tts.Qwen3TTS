@@ -1,0 +1,26 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl">接口地址</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Placeholder">https://llm-xxxx.cn-beijing.maas.aliyuncs.com</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Empty">请先填写接口地址（每个账号不同）</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey">API Key</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Description">在阿里云百炼控制台获取，格式 sk-xxx</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Empty">请先配置 API Key</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Model">模型</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Voice">音色</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Voice_Description">点击查看可用音色列表</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_LanguageType">语言类型</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Instructions">语气指令（仅 instruct 模型生效）</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Instructions_Description">用自然语言描述语气/语速，如：语速稍快，语气欢快</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Format">输出格式</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_SampleRate">采样率</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Text_Empty">文本内容不能为空</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Audio_Empty">API 返回的音频数据为空</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Parse_Error">解析 API 响应失败</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Support">支持</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Support_Description">此插件基于阿里云百炼 Qwen3-TTS 语音合成 API</sys:String>
+
+</ResourceDictionary>

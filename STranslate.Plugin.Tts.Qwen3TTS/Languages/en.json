@@ -1,0 +1,4 @@
+{
+  "Name": "Qwen3 TTS",
+  "Description": "TTS plugin based on Alibaba Cloud Bailian Qwen3-TTS API"
+}

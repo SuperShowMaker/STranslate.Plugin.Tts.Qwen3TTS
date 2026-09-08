@@ -1,0 +1,19 @@
+# Build results
+.artifacts/
+**/bin/
+**/obj/
+*.user
+
+# IDE
+.vs/
+.idea/
+*.suo
+*.user
+
+# NuGet
+*.nupkg
+*.snupkg
+
+# 本地配置（含个人 API Key，切勿上传）
+*.spkg
+appsettings.local.json

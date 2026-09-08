@@ -1,0 +1,4 @@
+{
+  "Name": "通义千问 TTS",
+  "Description": "基于阿里云百炼 Qwen3-TTS API 的语音合成插件"
+}

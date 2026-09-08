@@ -1,0 +1,10 @@
+{
+  "PluginID": "043a57f26012477293b40ecad5650414",
+  "Name": "Qwen3 TTS",
+  "Description": "阿里通义 Qwen3-TTS 语音合成插件，支持丰富音色、自然语言风格控制",
+  "Author": "chenbaoli",
+  "Version": "1.0.0",
+  "Website": "https://help.aliyun.com/zh/model-studio/qwen3-tts",
+  "ExecuteFileName": "STranslate.Plugin.Tts.Qwen3TTS.dll",
+  "IconPath": "icon.png"
+}
