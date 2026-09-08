@@ -1,6 +1,6 @@
 # STranslate 通义千问 Qwen3-TTS 语音合成插件
 
-基于 [阿里云百炼 Qwen3-TTS](https://help.aliyun.com/zh/model-studio/qwen3-tts) 语音合成 API 的 STranslate TTS 插件。支持丰富音色（44 个官方音色）、中英双语、自然语言语气指令。
+基于 [阿里云百炼 Qwen3-TTS](https://help.aliyun.com/zh/model-studio/qwen3-tts-flash) 语音合成 API 的 STranslate TTS 插件。支持丰富音色（44 个官方音色）、中英双语、自然语言语气指令。
 
 ## ✨ 特性
 
@@ -39,6 +39,8 @@
 
 点击设置界面中的「获取接口地址与 API Key」链接，或在百炼控制台查看：
 `https://bailian.console.aliyun.com/cn-beijing?tab=api#/api`
+
+Qwen3-TTS 官方模型文档：[qwen3-tts-flash 模型信息](https://help.aliyun.com/zh/model-studio/qwen3-tts-flash) ｜ [Qwen-TTS API 接口文档](https://help.aliyun.com/zh/model-studio/qwen-tts-api)
 
 ## 🛠 开发
 
