@@ -4,7 +4,7 @@
   "Description": "阿里通义 Qwen3-TTS 语音合成插件，支持丰富音色、自然语言风格控制",
   "Author": "SuperShowMaker",
   "Version": "1.0.0",
-  "Website": "https://help.aliyun.com/zh/model-studio/qwen3-tts-flash",
+  "Website": "https://github.com/SuperShowMaker/STranslate.Plugin.Tts.Qwen3TTS",
   "ExecuteFileName": "STranslate.Plugin.Tts.Qwen3TTS.dll",
   "IconPath": "icon.png"
 }
