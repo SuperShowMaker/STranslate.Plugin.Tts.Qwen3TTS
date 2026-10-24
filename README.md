@@ -18,16 +18,17 @@
 
 ## 前置条件
 
-需要注册 [阿里云百炼](https://bailian.console.aliyun.com/cn-beijing?tab=api#/api) 账号并：
+需要注册 [阿里云百炼](https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key) 账号并：
 1. 开通「通义千问语音合成」模型
 2. 创建 API Key（`sk-xxx`）
-3. 获取你的**专属接口地址**（每个账号不同，形如 `https://llm-xxxx.cn-beijing.maas.aliyuncs.com`，**不要带 `/api` 或 `/apps` 后缀**）
+
+接口地址默认使用官方公用地址 `https://dashscope.aliyuncs.com`，开箱即用，无需单独获取。
 
 ## ⚙️ 配置
 
 | 参数 | 说明 |
 |------|------|
-| 接口地址 | 你的百炼专属地址（`https://llm-xxxx.cn-beijing.maas.aliyuncs.com`）|
+| 接口地址 | 默认 `https://dashscope.aliyuncs.com`，通常无需修改；国际站（新加坡）填 `https://dashscope-intl.aliyuncs.com` |
 | API Key | 百炼控制台创建的密钥（`sk-xxx`）|
 | 模型 | `qwen3-tts-flash`（基础）/ `qwen3-tts-instruct-flash`（支持语气指令）|
 | 性别 | 全部 / 男性 / 女性（音色分类筛选）|
@@ -35,19 +36,25 @@
 | 语言 | auto / Chinese / English |
 | 语气指令 | 自然语言描述，仅 instruct 模型生效 |
 
-## 📖 获取 API Key 与接口地址
+## 📖 获取 API Key
 
-点击设置界面中的「获取接口地址与 API Key」链接，或在百炼控制台查看：
-`https://bailian.console.aliyun.com/cn-beijing?tab=api#/api`
+在设置界面点击「获取 API Key」链接，或直接打开百炼控制台的 API Key 页面：
+`https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key`
+
+页面右上角可切换地域。**每个地域的 API Key 和接入地址相互独立，不能混用**：
+
+| 地域 | API Key 页面 | 接口地址 |
+|------|--------------|----------|
+| 华北 2（北京） | `https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key` | `https://dashscope.aliyuncs.com` |
+| 新加坡 | `https://bailian.console.aliyun.com/ap-southeast-1/model/settings/api-key` | `https://dashscope-intl.aliyuncs.com` |
+
+各地域完整接入信息：[阿里云百炼地域列表](https://help.aliyun.com/zh/model-studio/regions)
+
+### 报错 `Bad Request: BadRequest, Details: {}`
+
+说明请求被接口网关拒绝。先检查「接口地址」：旧版专属地址（`https://llm-xxxx.cn-beijing.maas.aliyuncs.com`）当前返回空 400，改成 `https://dashscope.aliyuncs.com` 即可。
 
 Qwen3-TTS 官方模型文档：[qwen3-tts-flash 模型信息](https://help.aliyun.com/zh/model-studio/qwen3-tts-flash) ｜ [Qwen-TTS API 接口文档](https://help.aliyun.com/zh/model-studio/qwen-tts-api)
-
-## 🛠 开发
-
-```bash
-dotnet restore
-dotnet build -c Release
-```
 
 ## 📄 许可
 

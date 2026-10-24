@@ -4,8 +4,9 @@
     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl">接口地址</sys:String>
-    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Placeholder">https://llm-xxxx.cn-beijing.maas.aliyuncs.com</sys:String>
-    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Empty">请先填写接口地址（每个账号不同）</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Placeholder">https://dashscope.aliyuncs.com</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Empty">请先填写接口地址（默认 https://dashscope.aliyuncs.com）</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Legacy">接口请求失败：当前填写的是旧版专属地址，请在设置中把接口地址改为 https://dashscope.aliyuncs.com</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey">API Key</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Description">在阿里云百炼控制台获取，格式 sk-xxx</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Empty">请先配置 API Key</sys:String>

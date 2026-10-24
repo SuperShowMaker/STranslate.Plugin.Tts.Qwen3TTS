@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.Qwen3TTS.View;
 using STranslate.Plugin.Tts.Qwen3TTS.ViewModel;
+using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows.Controls;
@@ -13,6 +14,7 @@ namespace STranslate.Plugin.Tts.Qwen3TTS;
 /// </summary>
 /// <remarks>
 /// 接口：POST {BaseUrl}/api/v1/services/aigc/multimodal-generation/generation
+/// BaseUrl 默认 https://dashscope.aliyuncs.com，国际站为 https://dashscope-intl.aliyuncs.com
 /// 请求体：{ model, input: { text, voice, language_type, instructions, format, sample_rate } }
 /// 返回：output.audio.url（音频文件 URL，24 小时有效）
 /// </remarks>
@@ -148,6 +150,13 @@ public class Main : ITtsPlugin
         catch (JsonException)
         {
             Context.Snackbar.ShowError(Context.GetTranslation("Plugin_Tts_Qwen3TTS_Parse_Error"));
+        }
+        catch (HttpRequestException ex) when (
+            Settings.BaseUrl.Contains("maas.aliyuncs.com", StringComparison.OrdinalIgnoreCase) &&
+            (ex.StatusCode == System.Net.HttpStatusCode.BadRequest || ex.Message.Contains("Bad Request")))
+        {
+            // 旧版专属地址已不再提供 TTS 路由，网关返回空 400
+            Context.Snackbar.ShowError(Context.GetTranslation("Plugin_Tts_Qwen3TTS_BaseUrl_Legacy"));
         }
         catch (Exception ex)
         {

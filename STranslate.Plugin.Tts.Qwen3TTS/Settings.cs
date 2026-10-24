@@ -7,10 +7,15 @@ namespace STranslate.Plugin.Tts.Qwen3TTS;
 public class Settings
 {
     /// <summary>
-    /// 百炼接口基础地址（含 workspace 前缀），因人而异，需用户自行填写。
-    /// 格式：https://llm-xxxxxxxx.cn-beijing.maas.aliyuncs.com
+    /// 官方公用接口地址。
     /// </summary>
-    public string BaseUrl { get; set; } = "";
+    public const string DefaultBaseUrl = "https://dashscope.aliyuncs.com";
+
+    /// <summary>
+    /// 百炼接口基础地址。默认使用官方公用地址；国际站（新加坡）需改为
+    /// https://dashscope-intl.aliyuncs.com。
+    /// </summary>
+    public string BaseUrl { get; set; } = DefaultBaseUrl;
 
     /// <summary>
     /// 阿里云百炼 API Key。

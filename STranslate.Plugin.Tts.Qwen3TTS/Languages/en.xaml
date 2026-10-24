@@ -4,8 +4,9 @@
     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl">API URL</sys:String>
-    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Placeholder">https://llm-xxxx.cn-beijing.maas.aliyuncs.com</sys:String>
-    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Empty">Please fill in the API URL (unique per account)</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Placeholder">https://dashscope.aliyuncs.com</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Empty">Please fill in the API URL (default: https://dashscope.aliyuncs.com)</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Legacy">Request failed: the old dedicated URL is no longer available. Please set the API URL to https://dashscope.aliyuncs.com</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey">API Key</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Description">Get from Alibaba Cloud Bailian console, format sk-xxx</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Empty">Please configure API Key first</sys:String>

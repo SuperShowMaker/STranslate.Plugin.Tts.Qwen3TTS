@@ -28,7 +28,7 @@
 
                     <ui:HyperlinkButton
                         Content="{Binding Label_OpenBailian}"
-                        NavigateUri="https://bailian.console.aliyun.com/cn-beijing?tab=api#/api"
+                        NavigateUri="https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key"
                         HorizontalAlignment="Left"
                         Margin="0,0,0,10">
                         <ui:HyperlinkButton.Foreground>
@@ -103,7 +103,7 @@
                     <ui:SettingsCard.Description>
                         <ui:HyperlinkButton
                             Content="{Binding Label_ApiKeyHelp}"
-                            NavigateUri="https://bailian.console.aliyun.com/cn-beijing?tab=api#/api">
+                            NavigateUri="https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key">
                             <ui:HyperlinkButton.Foreground>
                                 <SolidColorBrush Color="#0066CC"/>
                             </ui:HyperlinkButton.Foreground>

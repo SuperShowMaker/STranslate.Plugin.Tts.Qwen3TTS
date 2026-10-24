@@ -48,7 +48,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         // 全部音色（男性+女性，名称/描述与阿里云文档一致）
         _allVoices = BuildVoices();
 
-        BaseUrl = _settings.BaseUrl;
+        // 旧配置可能存了空地址，统一回落到官方公用地址
+        BaseUrl = string.IsNullOrWhiteSpace(_settings.BaseUrl) ? Settings.DefaultBaseUrl : _settings.BaseUrl;
         ApiKey = _settings.ApiKey;
         Model = _settings.Model;
         Voice = _settings.Voice;
@@ -169,7 +170,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = "https://bailian.console.aliyun.com/cn-beijing?tab=api#/api",
+                FileName = "https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key",
                 UseShellExecute = true
             });
         }
@@ -449,18 +450,18 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 /// </summary>
 public static class Labels
 {
-    public static string OpenBailian => "获取接口地址与 API Key";
+    public static string OpenBailian => "获取 API Key";
     public static string ApiKeyHelp => "如何获取 API Key？";
     public static string SetupTitle => "首次使用，两步完成配置";
-    public static string SetupStep1 => "① 开通阿里云百炼账号并与创建 API Key";
-    public static string SetupStep2 => "② 在控制台复制你的专属接口地址（每个账号不同，勿加后缀）";
+    public static string SetupStep1 => "① 开通阿里云百炼账号并创建 API Key";
+    public static string SetupStep2 => "② 接口地址已填好官方公用地址，一般无需修改";
     public static string StartUse => "开始使用";
     public static string CopyAddress => "复制";
     public static string AdvancedTitle => "高级设置";
     public static string Save => "保存";
     public static string Test => "测试连接";
     public static string BaseUrl => "接口地址";
-    public static string BaseUrlHint => "每个账号不同，参考格式：https://llm-xxxx.cn-beijing.maas.aliyuncs.com（勿加 /api 或 /apps 后缀）";
+    public static string BaseUrlHint => "默认使用官方公用地址，通常无需修改；国际站（新加坡）改为 https://dashscope-intl.aliyuncs.com（勿加 /api 或 /apps 后缀）";
     public static string ApiKey => "API Key";
     public static string ApiKeyDescription => "在阿里云百炼控制台获取，格式 sk-xxx";
     public static string Model => "模型";
