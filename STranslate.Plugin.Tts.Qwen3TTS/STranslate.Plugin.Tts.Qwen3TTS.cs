@@ -9,13 +9,15 @@ using System.Windows.Controls;
 namespace STranslate.Plugin.Tts.Qwen3TTS;
 
 /// <summary>
-/// 阿里通义 Qwen3-TTS 语音合成插件主入口。
-/// 基于百炼(DashScope) OpenAI 兼容的多模态生成接口，输出 WAV/MP3 音频并播放。
+/// 阿里通义 TTS 语音合成插件主入口。
+/// 支持官方百炼 DashScope（Qwen3-TTS）与 Token Plan 网关（qwen-audio-3.0-tts-plus），
+/// 输出 WAV 音频并播放。
 /// </summary>
 /// <remarks>
-/// 接口：POST {BaseUrl}/api/v1/services/aigc/multimodal-generation/generation
-/// BaseUrl 默认 https://dashscope.aliyuncs.com，国际站为 https://dashscope-intl.aliyuncs.com
-/// 请求体：{ model, input: { text, voice, language_type, instructions, format, sample_rate } }
+/// 官方百炼：POST {BaseUrl}/api/v1/services/aigc/multimodal-generation/generation
+/// Token Plan：POST {BaseUrl}/api/v1/services/audio/tts/SpeechSynthesizer
+/// BaseUrl 默认 https://dashscope.aliyuncs.com，国际站为 https://dashscope-intl.aliyuncs.com；
+/// Token Plan 可填 https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1（自动归一化）。
 /// 返回：output.audio.url（音频文件 URL，24 小时有效）
 /// </remarks>
 public class Main : ITtsPlugin
@@ -74,32 +76,19 @@ public class Main : ITtsPlugin
 
         try
         {
-            // 构造请求体
-            var input = new JsonObject
-            {
-                ["text"] = text,
-                ["voice"] = string.IsNullOrWhiteSpace(Settings.Voice) ? "Cherry" : Settings.Voice,
-                ["language_type"] = GetLanguageType(text)
-            };
+            // Token Plan 地址下自动使用 qwen-audio-3.0-tts-plus，兼容旧配置
+            var model = TtsApi.ResolveModel(Settings.BaseUrl, Settings.Model);
 
-            // 仅 qwen3-tts-instruct-flash 支持自然语言指令
-            var isInstruct = Settings.Model.StartsWith("qwen3-tts-instruct", StringComparison.OrdinalIgnoreCase);
-            if (isInstruct && !string.IsNullOrWhiteSpace(Settings.Instructions))
-            {
-                input["instructions"] = Settings.Instructions;
-                input["optimize_instructions"] = true;
-            }
+            // 构造请求体（根据模型自动选择官方百炼或 Token Plan 网关格式）
+            var requestBody = TtsApi.BuildRequestBody(
+                model,
+                Settings.Voice,
+                text,
+                Settings.LanguageType,
+                Settings.Instructions,
+                Settings.Speed);
 
-            input["format"] = "wav";   // 固定 WAV 输出
-            input["sample_rate"] = 24000; // 采样率写死为 24000Hz（Qwen 默认，音质均衡）
-
-            var requestBody = new JsonObject
-            {
-                ["model"] = Settings.Model,
-                ["input"] = input
-            };
-
-            var url = $"{Settings.BaseUrl.TrimEnd('/')}/api/v1/services/aigc/multimodal-generation/generation";
+            var url = TtsApi.BuildEndpointUrl(Settings.BaseUrl, model);
 
             var option = new Options
             {
@@ -152,30 +141,17 @@ public class Main : ITtsPlugin
             Context.Snackbar.ShowError(Context.GetTranslation("Plugin_Tts_Qwen3TTS_Parse_Error"));
         }
         catch (HttpRequestException ex) when (
+            !TtsApi.IsTokenPlanModel(TtsApi.ResolveModel(Settings.BaseUrl, Settings.Model)) &&
             Settings.BaseUrl.Contains("maas.aliyuncs.com", StringComparison.OrdinalIgnoreCase) &&
             (ex.StatusCode == System.Net.HttpStatusCode.BadRequest || ex.Message.Contains("Bad Request")))
         {
-            // 旧版专属地址已不再提供 TTS 路由，网关返回空 400
+            // 旧版专属地址不提供 qwen3-tts 的 TTS 路由，网关返回空 400；
+            // Token Plan 的 qwen-audio 模型走 /api/v1/services/audio/tts/SpeechSynthesizer，不受此限制。
             Context.Snackbar.ShowError(Context.GetTranslation("Plugin_Tts_Qwen3TTS_BaseUrl_Legacy"));
         }
         catch (Exception ex)
         {
             Context.Snackbar.ShowError(ex.Message);
         }
-    }
-
-    /// <summary>
-    /// 根据文本内容自动判断语言类型（中文占比）。也可由 Settings.LanguageType 强制指定。
-    /// </summary>
-    private string GetLanguageType(string text)
-    {
-        if (!string.IsNullOrWhiteSpace(Settings.LanguageType) && Settings.LanguageType != "auto")
-        {
-            return Settings.LanguageType;
-        }
-
-        // 中文字符占比判断
-        var chineseCount = text.Count(c => c >= 0x4E00 && c <= 0x9FFF);
-        return chineseCount > 0 ? "Chinese" : "English";
     }
 }

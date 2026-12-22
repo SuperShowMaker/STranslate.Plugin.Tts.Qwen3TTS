@@ -12,19 +12,21 @@ public class Settings
     public const string DefaultBaseUrl = "https://dashscope.aliyuncs.com";
 
     /// <summary>
-    /// 百炼接口基础地址。默认使用官方公用地址；国际站（新加坡）需改为
-    /// https://dashscope-intl.aliyuncs.com。
+    /// 接口基础地址。默认使用官方公用地址；国际站（新加坡）需改为
+    /// https://dashscope-intl.aliyuncs.com；Token Plan 可填
+    /// https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1（插件会自动归一化）。
     /// </summary>
     public string BaseUrl { get; set; } = DefaultBaseUrl;
 
     /// <summary>
-    /// 阿里云百炼 API Key。
+    /// 阿里云百炼 API Key 或 Token Plan API Key。
     /// </summary>
     public string ApiKey { get; set; } = "";
 
     /// <summary>
     /// 语音合成模型：
-    /// qwen3-tts-flash（基础） / qwen3-tts-instruct-flash（支持自然语言指令）
+    /// qwen3-tts-flash（基础） / qwen3-tts-instruct-flash（支持自然语言指令） /
+    /// qwen-audio-3.0-tts-plus（Token Plan 网关）
     /// </summary>
     public string Model { get; set; } = "qwen3-tts-flash";
 
@@ -48,5 +50,10 @@ public class Settings
     /// 示例："语速稍快，语气欢快"
     /// </summary>
     public string Instructions { get; set; } = "";
+
+    /// <summary>
+    /// 语速倍率 0.5 ~ 2.0，默认 1.0。仅 Token Plan qwen-audio 模型生效。
+    /// </summary>
+    public double Speed { get; set; } = 1.0;
 
 }

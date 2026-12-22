@@ -2,13 +2,13 @@
 
     <PropertyGroup>
         <LangVersion>preview</LangVersion>
-        <Version>1.0.1</Version>
-        <AssemblyVersion>1.0.1.0</AssemblyVersion>
-        <FileVersion>1.0.1.0</FileVersion>
+        <Version>1.1.0</Version>
+        <AssemblyVersion>1.1.0.0</AssemblyVersion>
+        <FileVersion>1.1.0.0</FileVersion>
         <Nullable>disable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <EnableWindowsTargeting>true</EnableWindowsTargeting>
-        <RepositoryUrl>https://github.com/SuperShowMaker/STranslate.Plugin.Tts.Qwen3TTS</RepositoryUrl>
+        <RepositoryUrl>https://github.com/sberry007/STranslate.Plugin.Tts.Qwen3TTS</RepositoryUrl>
         <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
 
         <TargetFramework>net10.0-windows</TargetFramework>
@@ -23,7 +23,7 @@
         <DebugSymbols>true</DebugSymbols>
         <DebugType>portable</DebugType>
         <Optimize>false</Optimize>
-        <OutputPath>..\..\..\..\.artifacts\Debug\Plugins\STranslate.Plugin.Tts.Qwen3TTS\</OutputPath>
+        <OutputPath>bin\Debug\</OutputPath>
         <DefineConstants>DEBUG;TRACE</DefineConstants>
         <ErrorReport>prompt</ErrorReport>
         <WarningLevel>4</WarningLevel>
@@ -33,7 +33,7 @@
     <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
         <DebugType>none</DebugType>
         <Optimize>true</Optimize>
-        <OutputPath>..\..\..\..\.artifacts\Release\Plugins\STranslate.Plugin.Tts.Qwen3TTS\</OutputPath>
+        <OutputPath>bin\Release\</OutputPath>
         <DefineConstants>TRACE</DefineConstants>
         <ErrorReport>prompt</ErrorReport>
         <WarningLevel>4</WarningLevel>
@@ -52,6 +52,7 @@
         <Content Include="plugin.json">
             <CopyToOutputDirectory>Always</CopyToOutputDirectory>
         </Content>
+        <EmbeddedResource Include="Data\token-plan-voices.json" />
     </ItemGroup>
 
     <ItemGroup>

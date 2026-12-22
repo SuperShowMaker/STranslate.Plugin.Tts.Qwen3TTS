@@ -8,14 +8,14 @@
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Empty">请先填写接口地址（默认 https://dashscope.aliyuncs.com）</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_BaseUrl_Legacy">接口请求失败：当前填写的是旧版专属地址，请在设置中把接口地址改为 https://dashscope.aliyuncs.com</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey">API Key</sys:String>
-    <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Description">在阿里云百炼控制台获取，格式 sk-xxx</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Description">在阿里云百炼控制台或 Token Plan 获取，格式 sk-xxx</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_ApiKey_Empty">请先配置 API Key</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_Model">模型</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_Voice">音色</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_Voice_Description">点击查看可用音色列表</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_LanguageType">语言类型</sys:String>
-    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Instructions">语气指令（仅 instruct 模型生效）</sys:String>
-    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Instructions_Description">用自然语言描述语气/语速，如：语速稍快，语气欢快</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Instructions">语气指令（instruct 与 qwen-audio 模型生效）</sys:String>
+    <sys:String x:Key="Plugin_Tts_Qwen3TTS_Instructions_Description">用自然语言描述语气/情感/风格，如：低沉慵懒、像深夜电台主播、语气欢快</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_Format">输出格式</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_SampleRate">采样率</sys:String>
     <sys:String x:Key="Plugin_Tts_Qwen3TTS_Text_Empty">文本内容不能为空</sys:String>

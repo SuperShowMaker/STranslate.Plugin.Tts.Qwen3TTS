@@ -26,8 +26,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     /// </summary>
     public IReadOnlyList<string> Models { get; } = new[]
     {
-        "qwen3-tts-flash",
-        "qwen3-tts-instruct-flash"
+        TtsApi.Qwen3TtsFlash,
+        TtsApi.Qwen3TtsInstructFlash,
+        TtsApi.QwenAudio30TtsPlus
     };
 
     /// <summary>
@@ -51,11 +52,14 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         // 旧配置可能存了空地址，统一回落到官方公用地址
         BaseUrl = string.IsNullOrWhiteSpace(_settings.BaseUrl) ? Settings.DefaultBaseUrl : _settings.BaseUrl;
         ApiKey = _settings.ApiKey;
-        Model = _settings.Model;
+        // Token Plan 地址下自动切换到 qwen-audio-3.0-tts-plus，旧配置可直接使用
+        Model = TtsApi.ResolveModel(BaseUrl, _settings.Model);
         Voice = _settings.Voice;
         GenderFilter = _settings.GenderFilter;
         LanguageType = _settings.LanguageType;
         Instructions = _settings.Instructions;
+        Speed = _settings.Speed > 0 ? Math.Clamp(_settings.Speed, 0.5, 2.0) : 1.0;
+        VoiceSearch = string.Empty;
 
         // 根据初始条件填充音色列表
         RefreshVoices();
@@ -69,6 +73,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             case nameof(BaseUrl):
                 _settings.BaseUrl = BaseUrl;
+                // 切换到 Token Plan 地址时自动匹配对应模型
+                if (TtsApi.IsTokenPlanBaseUrl(BaseUrl) && !TtsApi.IsTokenPlanModel(Model))
+                {
+                    Model = TtsApi.QwenAudio30TtsPlus;
+                }
                 OnPropertyChanged(nameof(IsConfigured));
                 OnPropertyChanged(nameof(ShowSetup));
                 OnPropertyChanged(nameof(BaseUrlError));
@@ -85,7 +94,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 break;
             case nameof(Model):
                 _settings.Model = Model;
+                VoiceSearch = string.Empty;
                 RefreshVoices();
+                break;
+            case nameof(VoiceSearch):
+                RefreshVoices(resetSelection: false);
                 break;
             case nameof(Voice): _settings.Voice = Voice; OnPropertyChanged(nameof(SelectedVoiceDescription)); break;
             case nameof(GenderFilter):
@@ -94,6 +107,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 break;
             case nameof(LanguageType): _settings.LanguageType = LanguageType; break;
             case nameof(Instructions): _settings.Instructions = Instructions; break;
+            case nameof(Speed):
+                _settings.Speed = Math.Clamp(Speed, 0.5, 2.0);
+                OnPropertyChanged(nameof(SpeedText));
+                break;
             default: break;
         }
 
@@ -103,24 +120,51 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>
     /// 根据「性别筛选」+「模型」联动刷新可选音色。
     /// </summary>
-    private void RefreshVoices()
+    private void RefreshVoices(bool resetSelection = true)
     {
-        var isInstruct = Model.StartsWith("qwen3-tts-instruct", StringComparison.OrdinalIgnoreCase);
+        var isTokenPlan = TtsApi.IsTokenPlanModel(Model);
+        var isInstruct = TtsApi.IsInstructModel(Model);
+        var keyword = (VoiceSearch ?? string.Empty).Trim();
+
+        bool MatchesModelAndGender(VoiceItem v)
+        {
+            if (isTokenPlan != v.TokenPlan) return false;                  // 模型与音色所属后端必须匹配
+            if (isInstruct && !v.InstructSupported) return false;          // instruct 仅支持部分音色
+            if (GenderFilter != "全部" && v.Gender != GenderFilter) return false; // 性别筛选
+            return true;
+        }
+
+        bool MatchesKeyword(VoiceItem v)
+        {
+            if (keyword.Length == 0) return true;
+            return v.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || v.Id.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || v.Description.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || v.Gender.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                || v.Display.Contains(keyword, StringComparison.OrdinalIgnoreCase);
+        }
+
         Voices.Clear();
         foreach (var v in _allVoices)
         {
-            if (isInstruct && !v.InstructSupported) continue;              // instruct 仅支持部分音色
-            if (GenderFilter != "全部" && v.Gender != GenderFilter) continue; // 性别筛选
+            if (!MatchesModelAndGender(v)) continue;
+            if (!MatchesKeyword(v)) continue;
             Voices.Add(v);
         }
 
-        // 若当前选中音色不在新列表中，重置为第一个可用音色
-        if (!string.IsNullOrEmpty(Voice) && !Voices.Any(x => x.Id == Voice) && Voices.Count > 0)
+        // 切换模型/性别时，若当前选中音色不在可用列表中，重置为第一个可用音色；
+        // 搜索关键字变化时保留当前选择，避免打字过程中音色被改掉。
+        if (resetSelection)
         {
-            Voice = Voices[0].Id;
+            var available = _allVoices.Where(MatchesModelAndGender).ToList();
+            if (string.IsNullOrEmpty(Voice) || !available.Any(x => x.Id == Voice))
+            {
+                if (available.Count > 0) Voice = available[0].Id;
+            }
         }
 
         OnPropertyChanged(nameof(SelectedVoiceDescription));
+        OnPropertyChanged(nameof(VoiceCountText));
     }
 
     public void Dispose() => PropertyChanged -= OnPropertyChanged;
@@ -248,29 +292,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
         try
         {
-            var input = new System.Text.Json.Nodes.JsonObject
-            {
-                ["text"] = "你好，这是一段语音合成测试。",
-                ["voice"] = string.IsNullOrWhiteSpace(Voice) ? "Cherry" : Voice,
-                ["language_type"] = "Chinese",
-                ["format"] = "wav",   // 固定 WAV 输出
-                ["sample_rate"] = 24000
-            };
+            var body = TtsApi.BuildRequestBody(
+                Model,
+                Voice,
+                "你好，这是一段语音合成测试。",
+                "Chinese",
+                Instructions,
+                Speed);
 
-            // 仅 instruct 模型支持指令
-            if (Model.StartsWith("qwen3-tts-instruct", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(Instructions))
-            {
-                input["instructions"] = Instructions;
-                input["optimize_instructions"] = true;
-            }
-
-            var body = new System.Text.Json.Nodes.JsonObject
-            {
-                ["model"] = Model,
-                ["input"] = input
-            };
-
-            var url = $"{BaseUrl.TrimEnd('/')}/api/v1/services/aigc/multimodal-generation/generation";
+            var url = TtsApi.BuildEndpointUrl(BaseUrl, Model);
             var option = new Options
             {
                 Headers = new Dictionary<string, string>
@@ -353,6 +383,20 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string GenderFilter { get; set; }
     [ObservableProperty] public partial string LanguageType { get; set; }
     [ObservableProperty] public partial string Instructions { get; set; }
+    [ObservableProperty] public partial string VoiceSearch { get; set; }
+    [ObservableProperty] public partial double Speed { get; set; }
+
+    /// <summary>
+    /// 语速显示文本，如 "1.20x"。
+    /// </summary>
+    public string SpeedText => $"{Speed:0.00}x";
+
+    /// <summary>
+    /// 音色数量提示（搜索时显示匹配数量）。
+    /// </summary>
+    public string VoiceCountText => string.IsNullOrWhiteSpace(VoiceSearch)
+        ? $"共 {Voices.Count} 个音色"
+        : $"匹配 {Voices.Count} 个音色";
 
     // 界面文案（实例属性，供 XAML 绑定）
     public string Label_BaseUrl => Labels.BaseUrl;
@@ -363,6 +407,10 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public string Label_Model => Labels.Model;
     public string Label_ModelHint => Labels.ModelHint;
     public string Label_Gender => Labels.Gender;
+    public string Label_VoiceSearch => Labels.VoiceSearch;
+    public string Label_VoiceSearchHint => Labels.VoiceSearchHint;
+    public string Label_Speed => Labels.Speed;
+    public string Label_SpeedDescription => Labels.SpeedDescription;
     public string Label_Voice => Labels.Voice;
     public string Label_LanguageType => Labels.LanguageType;
     public string Label_Instructions => Labels.Instructions;
@@ -381,7 +429,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     /// 当前选中音色的描述（含 ID，便于识别）。
     /// </summary>
     public string SelectedVoiceDescription =>
-        Voices.FirstOrDefault(v => v.Id == Voice) is { } item
+        _allVoices.FirstOrDefault(v => v.Id == Voice) is { } item
             ? $"{item.Id}（{item.Name}）：{item.Description}（{item.Gender}）"
             : string.Empty;
 
@@ -391,7 +439,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     /// </summary>
     private static IReadOnlyList<VoiceItem> BuildVoices()
     {
-        return new List<VoiceItem>
+        var voices = new List<VoiceItem>
         {
             // 女性
             new("Cherry", "芊悦", "阳光积极、亲切自然小姐姐", "女性", true),
@@ -440,8 +488,58 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             new("Roy", "闽南-阿杰", "诙谐直爽、市井活泼的台湾哥仔形象", "男性", false),
             new("Peter", "天津-李彼得", "天津相声，专业捧哏", "男性", false),
             new("Eric", "四川-程川", "一个跳脱市井的四川成都男子", "男性", false),
-            new("Rocky", "粤语-阿强", "幽默风趣的阿强，在线陪聊", "男性", false)
+            new("Rocky", "粤语-阿强", "幽默风趣的阿强，在线陪聊", "男性", false),
+
+            // Token Plan 网关（qwen-audio-3.0-tts-plus）官方系统音色
+            new("longanlingxin", "龙安灵心", "知心温暖音", "女性", true, TokenPlan: true),
+            new("longanlufeng", "龙安鲁风", "明亮开朗音", "男性", true, TokenPlan: true)
         };
+
+        // qwen-audio-3.0-tts-plus 的 597 个官方基础音色（来自官方音色列表 Excel）
+        voices.AddRange(LoadTokenPlanBaseVoices());
+        return voices;
+    }
+
+    /// <summary>
+    /// 从内嵌资源 Data/token-plan-voices.json 加载 qwen-audio-3.0-tts-plus 基础音色。
+    /// </summary>
+    private static IEnumerable<VoiceItem> LoadTokenPlanBaseVoices()
+    {
+        var result = new List<VoiceItem>();
+        try
+        {
+            using var stream = typeof(SettingsViewModel).Assembly
+                .GetManifestResourceStream("STranslate.Plugin.Tts.Qwen3TTS.Data.token-plan-voices.json");
+            if (stream is null) return result;
+
+            using var doc = System.Text.Json.JsonDocument.Parse(stream);
+            foreach (var e in doc.RootElement.EnumerateArray())
+            {
+                var id = GetStr(e, "voice");
+                if (string.IsNullOrWhiteSpace(id)) continue;
+
+                var name = GetStr(e, "name");
+                var trait = GetStr(e, "trait");
+                var scene = GetStr(e, "scene");
+                var gender = GetStr(e, "gender") switch
+                {
+                    "女" => "女性",
+                    "男" => "男性",
+                    _ => "其他"
+                };
+
+                result.Add(new VoiceItem(id, name, $"{trait}｜{scene}", gender, true, TokenPlan: true));
+            }
+        }
+        catch
+        {
+            // 资源缺失或损坏时退回仅系统音色，不影响插件其它功能
+        }
+
+        static string GetStr(System.Text.Json.JsonElement e, string key) =>
+            e.TryGetProperty(key, out var v) ? v.GetString() ?? string.Empty : string.Empty;
+
+        return result;
     }
 }
 
@@ -461,22 +559,26 @@ public static class Labels
     public static string Save => "保存";
     public static string Test => "测试连接";
     public static string BaseUrl => "接口地址";
-    public static string BaseUrlHint => "默认使用官方公用地址，通常无需修改；国际站（新加坡）改为 https://dashscope-intl.aliyuncs.com（勿加 /api 或 /apps 后缀）";
+    public static string BaseUrlHint => "官方百炼用 https://dashscope.aliyuncs.com（国际站 https://dashscope-intl.aliyuncs.com）；Token Plan 用 https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1";
     public static string ApiKey => "API Key";
-    public static string ApiKeyDescription => "在阿里云百炼控制台获取，格式 sk-xxx";
+    public static string ApiKeyDescription => "百炼 Key 或 Token Plan Key，格式 sk-xxx";
     public static string Model => "模型";
-    public static string ModelHint => "instruct 模型支持语气指令，普通模型不支持";
+    public static string ModelHint => "qwen3-tts-instruct-flash 支持语气指令；Token Plan 请选 qwen-audio-3.0-tts-plus";
     public static string Gender => "性别";
+    public static string VoiceSearch => "搜索音色";
+    public static string VoiceSearchHint => "支持按名称、ID、特质、场景搜索，如：御姐、磁性、深夜电台、龙沫";
+    public static string Speed => "语速";
+    public static string SpeedDescription => "0.5（慢）～ 2.0（快），默认 1.0；仅 Token Plan qwen-audio 模型生效";
     public static string Voice => "音色";
     public static string LanguageType => "语言类型";
-    public static string Instructions => "语气指令（仅 instruct 模型生效）";
-    public static string InstructionsDescription => "用自然语言描述语气/语速，如：语速稍快，语气欢快";
+    public static string Instructions => "语气指令（instruct 与 qwen-audio 模型生效）";
+    public static string InstructionsDescription => "用自然语言描述语气/情感/风格，如：低沉慵懒、像深夜电台主播、语气欢快";
 }
 
 /// <summary>
-/// 音色条目：ID + 中文名 + 描述 + 性别 + 是否支持 instruct 模型。
+/// 音色条目：ID + 中文名 + 描述 + 性别 + 是否支持 instruct 模型 + 是否属于 Token Plan 网关。
 /// </summary>
-public record VoiceItem(string Id, string Name, string Description, string Gender, bool InstructSupported)
+public record VoiceItem(string Id, string Name, string Description, string Gender, bool InstructSupported, bool TokenPlan = false)
 {
     /// <summary>
     /// 使用英文 ID 显示的外语音色集合（其余显示中文名）。

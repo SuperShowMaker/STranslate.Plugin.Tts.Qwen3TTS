@@ -135,16 +135,34 @@
                     <ComboBox MinWidth="120" ItemsSource="{Binding GenderOptions}" SelectedItem="{Binding GenderFilter}"/>
                 </ui:SettingsCard>
 
+                <!-- 搜索音色 -->
+                <ui:SettingsCard Header="{Binding Label_VoiceSearch}">
+                    <ui:SettingsCard.HeaderIcon>
+                        <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Search_24_Regular}" />
+                    </ui:SettingsCard.HeaderIcon>
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding Label_VoiceSearchHint}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <TextBox
+                        MinWidth="220"
+                        Text="{Binding VoiceSearch, UpdateSourceTrigger=PropertyChanged}"
+                        ui:ControlHelper.PlaceholderText="御姐 / 磁性 / 深夜电台 / 龙沫" />
+                </ui:SettingsCard>
+
                 <!-- 音色 -->
                 <ui:SettingsCard Header="{Binding Label_Voice}">
                     <ui:SettingsCard.HeaderIcon>
                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.PersonVoice_24_Regular}" />
                     </ui:SettingsCard.HeaderIcon>
                     <ui:SettingsCard.Description>
-                        <TextBlock Text="{Binding SelectedVoiceDescription}" TextWrapping="Wrap"/>
+                        <StackPanel>
+                            <TextBlock Text="{Binding VoiceCountText}" Margin="0,0,0,4"/>
+                            <TextBlock Text="{Binding SelectedVoiceDescription}" TextWrapping="Wrap"/>
+                        </StackPanel>
                     </ui:SettingsCard.Description>
                     <ComboBox
                         MinWidth="220"
+                        MaxDropDownHeight="400"
                         ItemsSource="{Binding Voices}"
                         DisplayMemberPath="Display"
                         SelectedValuePath="Id"
@@ -159,6 +177,29 @@
                     <ComboBox MinWidth="120" ItemsSource="{Binding LanguageTypes}" SelectedItem="{Binding LanguageType}"/>
                 </ui:SettingsCard>
 
+                <!-- 语速 -->
+                <ui:SettingsCard Header="{Binding Label_Speed}">
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding Label_SpeedDescription}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Slider
+                            Width="180"
+                            Minimum="0.5"
+                            Maximum="2.0"
+                            SmallChange="0.05"
+                            LargeChange="0.1"
+                            TickFrequency="0.05"
+                            IsSnapToTickEnabled="True"
+                            Value="{Binding Speed}" />
+                        <TextBlock
+                            Text="{Binding SpeedText}"
+                            MinWidth="48"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                </ui:SettingsCard>
+
                 <!-- 语气指令 -->
                 <ui:SettingsCard Header="{Binding Label_Instructions}">
                     <ui:SettingsCard.HeaderIcon>
@@ -167,7 +208,7 @@
                     <ui:SettingsCard.Description>
                         <TextBlock Text="{Binding Label_InstructionsDescription}" TextWrapping="Wrap"/>
                     </ui:SettingsCard.Description>
-                    <TextBox MinWidth="220" ui:ControlHelper.PlaceholderText="语速稍快，语气欢快" Text="{Binding Instructions}"/>
+                    <TextBox MinWidth="220" ui:ControlHelper.PlaceholderText="低沉慵懒，像深夜电台主播" Text="{Binding Instructions}"/>
                 </ui:SettingsCard>
 
                 <!-- 状态消息 -->
