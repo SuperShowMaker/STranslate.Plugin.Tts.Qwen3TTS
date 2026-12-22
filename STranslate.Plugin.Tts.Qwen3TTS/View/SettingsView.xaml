@@ -204,6 +204,28 @@
                     </StackPanel>
                 </ui:SettingsCard>
 
+                <!-- 长文本优化 -->
+                <ui:SettingsCard Header="{Binding Label_Chunking}">
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding Label_ChunkingDescription}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <CheckBox IsChecked="{Binding EnableChunking}" Content="启用分句并发合成" VerticalAlignment="Center"/>
+                </ui:SettingsCard>
+
+                <ui:SettingsCard Header="{Binding Label_ChunkSize}">
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding Label_ChunkSizeDescription}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <ComboBox MinWidth="120" ItemsSource="{Binding ChunkSizes}" SelectedItem="{Binding ChunkSize}"/>
+                </ui:SettingsCard>
+
+                <ui:SettingsCard Header="{Binding Label_Concurrency}">
+                    <ui:SettingsCard.Description>
+                        <TextBlock Text="{Binding Label_ConcurrencyDescription}" TextWrapping="Wrap"/>
+                    </ui:SettingsCard.Description>
+                    <ComboBox MinWidth="120" ItemsSource="{Binding ConcurrencyOptions}" SelectedItem="{Binding Concurrency}"/>
+                </ui:SettingsCard>
+
                 <!-- 语气指令 -->
                 <ui:SettingsCard Header="{Binding Label_Instructions}">
                     <ui:SettingsCard.HeaderIcon>

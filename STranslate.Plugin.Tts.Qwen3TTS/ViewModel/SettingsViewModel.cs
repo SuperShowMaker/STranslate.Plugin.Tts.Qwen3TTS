@@ -41,6 +41,16 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     /// </summary>
     public IReadOnlyList<string> LanguageTypes { get; } = new[] { "auto", "Chinese", "English" };
 
+    /// <summary>
+    /// 长文本分句长度选项（字数）。
+    /// </summary>
+    public IReadOnlyList<int> ChunkSizes { get; } = new[] { 80, 120, 180, 250 };
+
+    /// <summary>
+    /// 长文本并发数选项。
+    /// </summary>
+    public IReadOnlyList<int> ConcurrencyOptions { get; } = new[] { 1, 2, 3, 4, 5 };
+
     public SettingsViewModel(IPluginContext context, Settings settings)
     {
         _context = context;
@@ -59,6 +69,11 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         LanguageType = _settings.LanguageType;
         Instructions = _settings.Instructions;
         Speed = _settings.Speed > 0 ? Math.Clamp(_settings.Speed, 0.5, 2.0) : 1.0;
+        EnableChunking = _settings.EnableChunking;
+        ChunkSize = ChunkSizes.Contains(_settings.ChunkSize) ? _settings.ChunkSize : 120;
+        Concurrency = Math.Clamp(_settings.Concurrency <= 0 ? 3 : _settings.Concurrency, 1, 5);
+        _settings.ChunkSize = ChunkSize;
+        _settings.Concurrency = Concurrency;
         VoiceSearch = string.Empty;
 
         // 根据初始条件填充音色列表
@@ -110,6 +125,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             case nameof(Speed):
                 _settings.Speed = Math.Clamp(Speed, 0.5, 2.0);
                 OnPropertyChanged(nameof(SpeedText));
+                break;
+            case nameof(EnableChunking):
+                _settings.EnableChunking = EnableChunking;
+                break;
+            case nameof(ChunkSize):
+                _settings.ChunkSize = ChunkSize;
+                break;
+            case nameof(Concurrency):
+                _settings.Concurrency = Concurrency;
                 break;
             default: break;
         }
@@ -385,6 +409,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string Instructions { get; set; }
     [ObservableProperty] public partial string VoiceSearch { get; set; }
     [ObservableProperty] public partial double Speed { get; set; }
+    [ObservableProperty] public partial bool EnableChunking { get; set; }
+    [ObservableProperty] public partial int ChunkSize { get; set; }
+    [ObservableProperty] public partial int Concurrency { get; set; }
 
     /// <summary>
     /// 语速显示文本，如 "1.20x"。
@@ -411,6 +438,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     public string Label_VoiceSearchHint => Labels.VoiceSearchHint;
     public string Label_Speed => Labels.Speed;
     public string Label_SpeedDescription => Labels.SpeedDescription;
+    public string Label_Chunking => Labels.Chunking;
+    public string Label_ChunkingDescription => Labels.ChunkingDescription;
+    public string Label_ChunkSize => Labels.ChunkSize;
+    public string Label_ChunkSizeDescription => Labels.ChunkSizeDescription;
+    public string Label_Concurrency => Labels.Concurrency;
+    public string Label_ConcurrencyDescription => Labels.ConcurrencyDescription;
     public string Label_Voice => Labels.Voice;
     public string Label_LanguageType => Labels.LanguageType;
     public string Label_Instructions => Labels.Instructions;
@@ -569,6 +602,12 @@ public static class Labels
     public static string VoiceSearchHint => "支持按名称、ID、特质、场景搜索，如：御姐、磁性、深夜电台、龙沫";
     public static string Speed => "语速";
     public static string SpeedDescription => "0.5（慢）～ 2.0（快），默认 1.0；仅 Token Plan qwen-audio 模型生效";
+    public static string Chunking => "长文本优化";
+    public static string ChunkingDescription => "文本超过分句长度时，按标点拆句并发合成再拼接，显著缩短等待时间";
+    public static string ChunkSize => "分句长度（字）";
+    public static string ChunkSizeDescription => "每段最大字数，超过即拆分；句子仍会按语义标点切分";
+    public static string Concurrency => "并发数";
+    public static string ConcurrencyDescription => "同时请求的句数，越大越快但更容易触发限流，建议 3";
     public static string Voice => "音色";
     public static string LanguageType => "语言类型";
     public static string Instructions => "语气指令（instruct 与 qwen-audio 模型生效）";

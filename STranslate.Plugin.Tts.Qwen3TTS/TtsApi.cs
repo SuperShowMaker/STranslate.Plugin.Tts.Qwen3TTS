@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.Json.Nodes;
 
 namespace STranslate.Plugin.Tts.Qwen3TTS;
@@ -201,5 +202,161 @@ public static class TtsApi
 
         var chineseCount = text.Count(c => c >= 0x4E00 && c <= 0x9FFF);
         return chineseCount > 0 ? "zh" : "en";
+    }
+
+    // ───────────────────────── 长文本分句 & WAV 拼接 ─────────────────────────
+
+    private static readonly char[] SentenceEndChars = { '。', '！', '？', '!', '?', '；', ';', '\n' };
+    private static readonly char[] ClauseSplitChars = { '，', ',', '、', '：', ':' };
+
+    /// <summary>
+    /// 将长文本按标点切分为不超过 maxChars 的句子块，尽量保持语义完整。
+    /// </summary>
+    public static IReadOnlyList<string> SplitText(string text, int maxChars)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return Array.Empty<string>();
+        maxChars = Math.Clamp(maxChars, 30, 1000);
+
+        var trimmed = text.Trim();
+        if (trimmed.Length <= maxChars) return new[] { trimmed };
+
+        // 1. 按句末标点切句
+        var sentences = new List<string>();
+        var sb = new System.Text.StringBuilder();
+        foreach (var c in trimmed)
+        {
+            sb.Append(c);
+            if (Array.IndexOf(SentenceEndChars, c) >= 0)
+            {
+                var s = sb.ToString().Trim();
+                if (s.Length > 0) sentences.Add(s);
+                sb.Clear();
+            }
+        }
+        if (sb.Length > 0)
+        {
+            var s = sb.ToString().Trim();
+            if (s.Length > 0) sentences.Add(s);
+        }
+
+        // 2. 超长句再按逗号等次级标点切分
+        var pieces = new List<string>();
+        foreach (var sentence in sentences)
+        {
+            if (sentence.Length <= maxChars)
+            {
+                pieces.Add(sentence);
+                continue;
+            }
+
+            var sb2 = new System.Text.StringBuilder();
+            foreach (var c in sentence)
+            {
+                sb2.Append(c);
+                if (Array.IndexOf(ClauseSplitChars, c) >= 0)
+                {
+                    var s = sb2.ToString();
+                    if (s.Length > 0) pieces.Add(s);
+                    sb2.Clear();
+                }
+            }
+            if (sb2.Length > 0) pieces.Add(sb2.ToString());
+        }
+
+        // 3. 仍超长的片段按固定长度硬切
+        var finalPieces = new List<string>();
+        foreach (var p in pieces)
+        {
+            if (p.Length <= maxChars)
+            {
+                finalPieces.Add(p);
+                continue;
+            }
+            for (var i = 0; i < p.Length; i += maxChars)
+            {
+                finalPieces.Add(p.Substring(i, Math.Min(maxChars, p.Length - i)));
+            }
+        }
+
+        // 4. 贪心合并成不超过 maxChars 的块
+        var chunks = new List<string>();
+        var cur = new System.Text.StringBuilder();
+        foreach (var p in finalPieces)
+        {
+            if (cur.Length > 0 && cur.Length + p.Length > maxChars)
+            {
+                chunks.Add(cur.ToString().Trim());
+                cur.Clear();
+            }
+            cur.Append(p);
+        }
+        if (cur.Length > 0) chunks.Add(cur.ToString().Trim());
+
+        return chunks.Where(c => c.Length > 0).ToList();
+    }
+
+    /// <summary>
+    /// 从 WAV 字节中提取 PCM 数据（跳过 RIFF/fmt 等块）。
+    /// </summary>
+    public static byte[] ExtractWavPcm(byte[] wav)
+    {
+        if (wav is null || wav.Length < 44) return Array.Empty<byte>();
+        if (wav[0] != 'R' || wav[1] != 'I' || wav[2] != 'F' || wav[3] != 'F' ||
+            wav[8] != 'W' || wav[9] != 'A' || wav[10] != 'V' || wav[11] != 'E')
+        {
+            return Array.Empty<byte>();
+        }
+
+        var pos = 12;
+        while (pos + 8 <= wav.Length)
+        {
+            var id = System.Text.Encoding.ASCII.GetString(wav, pos, 4);
+            var size = BitConverter.ToInt32(wav, pos + 4);
+
+            if (id == "data")
+            {
+                var start = pos + 8;
+                var avail = wav.Length - start;
+                var take = size > 0 && size <= avail ? size : avail;
+                var pcm = new byte[take];
+                Buffer.BlockCopy(wav, start, pcm, 0, take);
+                return pcm;
+            }
+
+            if (size < 0 || pos + 8L + size > wav.Length) break;
+            pos += 8 + size + (size & 1);
+        }
+
+        return Array.Empty<byte>();
+    }
+
+    /// <summary>
+    /// 用 PCM 数据重新封装一个 WAV 文件（默认 24kHz / 单声道 / 16bit）。
+    /// </summary>
+    public static byte[] BuildWav(byte[] pcm, int sampleRate = 24000, short channels = 1, short bitsPerSample = 16)
+    {
+        using var ms = new MemoryStream(44 + pcm.Length);
+        using var bw = new BinaryWriter(ms);
+
+        var blockAlign = channels * bitsPerSample / 8;
+        var byteRate = sampleRate * blockAlign;
+
+        bw.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+        bw.Write(36 + pcm.Length);
+        bw.Write(System.Text.Encoding.ASCII.GetBytes("WAVE"));
+        bw.Write(System.Text.Encoding.ASCII.GetBytes("fmt "));
+        bw.Write(16);
+        bw.Write((short)1); // PCM
+        bw.Write(channels);
+        bw.Write(sampleRate);
+        bw.Write(byteRate);
+        bw.Write((short)blockAlign);
+        bw.Write(bitsPerSample);
+        bw.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+        bw.Write(pcm.Length);
+        bw.Write(pcm);
+        bw.Flush();
+
+        return ms.ToArray();
     }
 }

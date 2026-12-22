@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using STranslate.Plugin.Tts.Qwen3TTS.View;
 using STranslate.Plugin.Tts.Qwen3TTS.ViewModel;
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -79,17 +80,6 @@ public class Main : ITtsPlugin
             // Token Plan 地址下自动使用 qwen-audio-3.0-tts-plus，兼容旧配置
             var model = TtsApi.ResolveModel(Settings.BaseUrl, Settings.Model);
 
-            // 构造请求体（根据模型自动选择官方百炼或 Token Plan 网关格式）
-            var requestBody = TtsApi.BuildRequestBody(
-                model,
-                Settings.Voice,
-                text,
-                Settings.LanguageType,
-                Settings.Instructions,
-                Settings.Speed);
-
-            var url = TtsApi.BuildEndpointUrl(Settings.BaseUrl, model);
-
             var option = new Options
             {
                 Headers = new Dictionary<string, string>
@@ -99,38 +89,45 @@ public class Main : ITtsPlugin
                 }
             };
 
-            var response = await Context.HttpService.PostAsync(url, requestBody, option, cancellationToken);
+            // 长文本分句并发合成，避免单次请求耗时过长
+            var chunkSize = Math.Clamp(Settings.ChunkSize <= 0 ? 120 : Settings.ChunkSize, 30, 1000);
+            var shouldChunk = Settings.EnableChunking && text.Trim().Length > chunkSize;
+            var chunks = shouldChunk ? TtsApi.SplitText(text, chunkSize) : new[] { text };
 
-            using var doc = JsonDocument.Parse(response);
-            var root = doc.RootElement;
-
-            // 处理 API 错误
-            if (root.TryGetProperty("error", out var errorElement) || root.TryGetProperty("code", out _))
+            byte[] audioBytes;
+            if (chunks.Count <= 1)
             {
-                var msg = root.TryGetProperty("message", out var m) ? m.GetString() : "API 返回错误";
-                Context.Snackbar.ShowError(msg ?? "API 返回错误");
-                return;
+                audioBytes = await SynthesizeChunkAsync(chunks.Count == 1 ? chunks[0] : text, model, option, cancellationToken);
             }
-
-            // 提取音频 URL
-            var audioUrl = root
-                .GetProperty("output")
-                .GetProperty("audio")
-                .GetProperty("url")
-                .GetString();
-
-            if (string.IsNullOrEmpty(audioUrl))
+            else
             {
-                Context.Snackbar.ShowWarning(Context.GetTranslation("Plugin_Tts_Qwen3TTS_Audio_Empty"));
-                return;
-            }
+                var concurrency = Math.Clamp(Settings.Concurrency <= 0 ? 3 : Settings.Concurrency, 1, 8);
+                using var semaphore = new SemaphoreSlim(concurrency, concurrency);
+                var tasks = chunks.Select(async chunk =>
+                {
+                    await semaphore.WaitAsync(cancellationToken);
+                    try
+                    {
+                        return await SynthesizeChunkAsync(chunk, model, option, cancellationToken);
+                    }
+                    finally
+                    {
+                        semaphore.Release();
+                    }
+                }).ToArray();
 
-            // 下载音频字节
-            var audioBytes = await Context.HttpService.GetAsBytesAsync(audioUrl, cancellationToken);
-            if (audioBytes is null || audioBytes.Length == 0)
-            {
-                Context.Snackbar.ShowWarning(Context.GetTranslation("Plugin_Tts_Qwen3TTS_Audio_Empty"));
-                return;
+                var parts = await Task.WhenAll(tasks);
+                using var pcmStream = new MemoryStream();
+                foreach (var part in parts)
+                {
+                    var pcm = TtsApi.ExtractWavPcm(part);
+                    if (pcm.Length == 0)
+                    {
+                        throw new InvalidOperationException("音频拼接失败：接口返回的不是有效的 WAV 数据");
+                    }
+                    pcmStream.Write(pcm, 0, pcm.Length);
+                }
+                audioBytes = TtsApi.BuildWav(pcmStream.ToArray());
             }
 
             // 播放音频（SDK 1.x 兼容写法，宿主自动识别音频格式）
@@ -153,5 +150,45 @@ public class Main : ITtsPlugin
         {
             Context.Snackbar.ShowError(ex.Message);
         }
+    }
+
+    /// <summary>
+    /// 合成单段文本并下载音频字节。出错时抛出异常，由外层统一提示。
+    /// </summary>
+    private async Task<byte[]> SynthesizeChunkAsync(string text, string model, Options option, CancellationToken cancellationToken)
+    {
+        var requestBody = TtsApi.BuildRequestBody(
+            model,
+            Settings.Voice,
+            text,
+            Settings.LanguageType,
+            Settings.Instructions,
+            Settings.Speed);
+
+        var url = TtsApi.BuildEndpointUrl(Settings.BaseUrl, model);
+        var response = await Context.HttpService.PostAsync(url, requestBody, option, cancellationToken);
+
+        using var doc = JsonDocument.Parse(response);
+        var root = doc.RootElement;
+
+        if (root.TryGetProperty("error", out _) || root.TryGetProperty("code", out _))
+        {
+            var msg = root.TryGetProperty("message", out var m) ? m.GetString() : "API 返回错误";
+            throw new InvalidOperationException(msg ?? "API 返回错误");
+        }
+
+        var audioUrl = root.GetProperty("output").GetProperty("audio").GetProperty("url").GetString();
+        if (string.IsNullOrEmpty(audioUrl))
+        {
+            throw new InvalidOperationException(Context.GetTranslation("Plugin_Tts_Qwen3TTS_Audio_Empty"));
+        }
+
+        var audioBytes = await Context.HttpService.GetAsBytesAsync(audioUrl, cancellationToken);
+        if (audioBytes is null || audioBytes.Length == 0)
+        {
+            throw new InvalidOperationException(Context.GetTranslation("Plugin_Tts_Qwen3TTS_Audio_Empty"));
+        }
+
+        return audioBytes;
     }
 }

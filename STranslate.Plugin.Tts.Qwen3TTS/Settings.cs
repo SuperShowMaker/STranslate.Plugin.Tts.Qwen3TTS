@@ -56,4 +56,19 @@ public class Settings
     /// </summary>
     public double Speed { get; set; } = 1.0;
 
+    /// <summary>
+    /// 是否启用长文本分句并发合成（逐句请求后拼接成完整 WAV）。
+    /// </summary>
+    public bool EnableChunking { get; set; } = true;
+
+    /// <summary>
+    /// 分句最大字数，超过按标点切分。默认 120。
+    /// </summary>
+    public int ChunkSize { get; set; } = 120;
+
+    /// <summary>
+    /// 并发请求数，默认 3（范围 1 ~ 5）。
+    /// </summary>
+    public int Concurrency { get; set; } = 3;
+
 }
