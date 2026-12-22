@@ -145,6 +145,10 @@
                     </ui:SettingsCard.Description>
                     <TextBox
                         MinWidth="220"
+                        MaxWidth="420"
+                        TextWrapping="Wrap"
+                        AcceptsReturn="False"
+                        VerticalContentAlignment="Center"
                         Text="{Binding VoiceSearch, UpdateSourceTrigger=PropertyChanged}"
                         ui:ControlHelper.PlaceholderText="御姐 / 磁性 / 深夜电台 / 龙沫" />
                 </ui:SettingsCard>
@@ -208,7 +212,14 @@
                     <ui:SettingsCard.Description>
                         <TextBlock Text="{Binding Label_InstructionsDescription}" TextWrapping="Wrap"/>
                     </ui:SettingsCard.Description>
-                    <TextBox MinWidth="220" ui:ControlHelper.PlaceholderText="低沉慵懒，像深夜电台主播" Text="{Binding Instructions}"/>
+                    <TextBox
+                        MinWidth="220"
+                        MaxWidth="420"
+                        TextWrapping="Wrap"
+                        AcceptsReturn="False"
+                        VerticalContentAlignment="Center"
+                        ui:ControlHelper.PlaceholderText="低沉慵懒，像深夜电台主播"
+                        Text="{Binding Instructions}" />
                 </ui:SettingsCard>
 
                 <!-- 状态消息 -->
